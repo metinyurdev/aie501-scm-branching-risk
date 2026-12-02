@@ -1,11 +1,9 @@
-% AIE 501 - SCM dallanma stratejileri bildirisi
-% Derleme: pdflatex main && bibtex main && pdflatex main && pdflatex main
 \documentclass[conference,a4paper,10pt]{IEEEtran}
 \IEEEoverridecommandlockouts
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[turkish,provide=*]{babel}
+\usepackage[english,turkish,provide=*]{babel}
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -13,6 +11,10 @@
 \usepackage{url}
 
 \graphicspath{{../figures/}}
+% float bosluklari (IEEEtran varsayilanindan biraz siki)
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
 \renewcommand{\IEEEkeywordsname}{Anahtar Kelimeler}
 \def\UrlBreaks{\do\/\do-\do.}
 
@@ -22,7 +24,8 @@
 
 \begin{document}
 
-\title{Yazılım Konfigürasyon Yönetiminde Dallanma Stratejileri ve Entegrasyon Riskleri}
+\title{Yazılım Konfigürasyon Yönetiminde Dallanma Stratejileri ve Entegrasyon Riskleri\\[2pt]
+{\large\foreignlanguage{english}{(Branching Strategies and Integration Risks in Software Configuration Management)}}}
 
 \author{\IEEEauthorblockN{Metin Yurduseven}
 \IEEEauthorblockA{Bilgisayar Mühendisliği Anabilim Dalı\\
@@ -40,12 +43,23 @@ Yazılım konfigürasyon yönetiminde (SCM) seçilen dallanma stratejisi, parale
 yazılım konfigürasyon yönetimi, dallanma stratejileri, birleşme çatışması, trunk-based development, DORA metrikleri, Monte Carlo simülasyonu
 \end{IEEEkeywords}
 
+\begin{otherlanguage*}{english}
+{\renewcommand{\abstractname}{Abstract}%
+\begin{abstract}
+In software configuration management (SCM), the branching strategy determines the balance between the isolation of parallel development and the risk of delayed integration. This study compares GitFlow, GitHub Flow and Trunk-Based Development (TBD) using branch lifetime, merge conflict probability, integration rework effort and DORA metrics. Branch lifetime is linked to parallel branches via Little's Law, merge conflicts are modeled as a Poisson process, and the change failure rate is expressed in closed form as a function of deployment batch size. The model is solved with 7,200 Monte Carlo runs over a 12-week (6-sprint) cycle for three strategies, four team sizes ($N=4$, 10, 25, 50) and three process maturity levels. At medium maturity and $N=50$, the merge conflict probability is 54.8\% for GitFlow, 18.9\% for GitHub Flow and 7.0\% for TBD, and lead time falls from about 95 to 7.7 working hours. At low maturity, however, TBD's change failure rate reaches 65.3\%, exceeding GitHub Flow (48.8\%). Strategy selection is thus more sensitive to process maturity than to team scale; the findings yield decision rules aligned with CMMI, ISO/IEC 15504 and PMBOK.
+\end{abstract}}
+{\renewcommand{\IEEEkeywordsname}{Index Terms}%
+\begin{IEEEkeywords}
+software configuration management, branching strategies, merge conflict, trunk-based development, DORA metrics, Monte Carlo simulation
+\end{IEEEkeywords}}
+\end{otherlanguage*}
+
 % ======================================================================
 \section{GİRİŞ VE PROBLEM TANIMI}
 
-Yazılım konfigürasyon yönetimi, yazılım ürününü oluşturan kaynak kod, yapılandırma ve belge kalemlerinin bütünlüğünü yaşam döngüsü boyunca korumayı amaçlayan bir destek sürecidir. Dağıtık sürüm kontrol sistemlerinin yaygınlaşmasıyla dal açmanın maliyeti neredeyse ortadan kalkmış, buna karşılık dalların ana hatta geri birleştirilmesi ekiplerin en sık karşılaştığı entegrasyon sorunlarından biri hâline gelmiştir. Dallar paralel çalışmayı mümkün kılsa da değişikliklerin ilerleme süresini uzatmakta ve entegrasyonda hata riskini artırmaktadır~\cite{bird2012whatif}. Uzun süre ayrı kalan dalların birleştirilmesinde çatışma çözümünün eforun önemli bir kısmını tükettiği durum \textit{merge hell} olarak adlandırılmaktadır\footnote{Simülasyon kodları, parametre dosyaları ve ham deney çıktıları açık erişimli olarak paylaşılmıştır: \url{https://github.com/metinyurdev/aie501-scm-branching-risk}}.
+Yazılım konfigürasyon yönetimi, ürünü oluşturan kalemlerin bütünlüğünü yaşam döngüsü boyunca korumayı amaçlayan bir destek sürecidir. Dağıtık sürüm kontrol sistemleriyle dal açmanın maliyeti neredeyse ortadan kalkmış, dalların geri birleştirilmesi ise en sık karşılaşılan entegrasyon sorunlarından biri hâline gelmiştir. Dallar paralel çalışmayı mümkün kılsa da değişikliklerin ilerleme süresini uzatmakta ve entegrasyonda hata riskini artırmaktadır~\cite{bird2012whatif}. Uzun süre ayrı kalan dalların birleştirilmesinde çatışma çözümünün eforun önemli bir kısmını tükettiği durum \textit{merge hell} olarak adlandırılmaktadır\footnote{Simülasyon kodları, parametre dosyaları ve ham deney çıktıları açık erişimli olarak paylaşılmıştır: \url{https://github.com/metinyurdev/aie501-scm-branching-risk}}.
 
-Endüstride yaygın olarak kullanılan üç dallanma stratejisi bu problemi farklı biçimlerde ele almaktadır. GitFlow, uzun ömürlü \textit{develop} ve \textit{main} dalları ile özellik, sürüm ve acil düzeltme dallarından oluşan katmanlı bir yapı önermektedir. GitHub Flow tek bir ana dal üzerinde kısa ömürlü özellik dalları ve çekme istekleri (pull request) ile çalışmakta, her birleşmeyi dağıtılabilir kabul etmektedir. Trunk-Based Development (TBD) ise geliştiricilerin değişikliklerini en geç bir iş günü içinde doğrudan ana hatta birleştirmesini, tamamlanmamış işlevlerin ise özellik bayrakları (feature flag) arkasında gizlenmesini öngörmektedir. Bu stratejiler arasındaki seçim ise çoğu zaman ekip ölçeği ve süreç olgunluğu nicel olarak dikkate alınmadan yapılmaktadır.
+Endüstride yaygın olarak kullanılan üç dallanma stratejisi bu problemi farklı biçimlerde ele almaktadır. GitFlow, uzun ömürlü \textit{develop} ve \textit{main} dalları ile özellik, sürüm ve acil düzeltme dallarından oluşan katmanlı bir yapı önermektedir. GitHub Flow tek bir ana dal üzerinde kısa ömürlü özellik dalları ve çekme istekleri (pull request) ile çalışmaktadır. Trunk-Based Development (TBD) ise geliştiricilerin değişikliklerini en geç bir iş günü içinde doğrudan ana hatta birleştirmesini, tamamlanmamış işlevlerin ise özellik bayrakları (feature flag) arkasında gizlenmesini öngörmektedir. Bu stratejiler arasındaki seçim ise çoğu zaman ekip ölçeği ve süreç olgunluğu nicel olarak dikkate alınmadan yapılmaktadır.
 
 Literatürde dallanmanın maliyeti farklı açılardan incelenmiştir. Bird ve Zimmermann, Windows geliştirme sürecinde yaptıkları ne-olur-eğer (what-if) analiziyle yüksek maliyetli ve düşük değerli dalların kaldırılması hâlinde her değişikliğin ortalama 8,9 gün daha erken ilerleyeceğini, buna karşılık birleşme başına yalnızca 0,04 ek çatışma doğacağını göstermiştir~\cite{bird2012whatif}. Shihab ve arkadaşları dallanma yapısı ile organizasyon yapısı arasındaki uyumsuzluğun sürüm sonrası hata oranlarını artırdığını raporlamıştır~\cite{shihab2012branching}. Phillips ve arkadaşlarının 140 kullanıcıyla yaptığı anket ise başarılı bir dallanma stratejisinin tanımının henüz netlik kazanmadığını göstermiştir~\cite{phillips2011branching}. Bu çalışmalarda stratejiler ekip ölçeği ve süreç olgunluğu boyunca sistematik olarak karşılaştırılmamıştır.
 
@@ -62,11 +76,11 @@ Ekip ölçeğinin etkisi ise Brooks'un çalışmasına dayanmaktadır. Brooks, g
 
 \subsection{Teslimat Performansının Ölçülmesi}
 
-Forsgren, Humble ve Kim, yazılım teslimat performansını değişiklik liderlik süresi (Lead Time), dağıtım sıklığı (Deployment Frequency), hizmetin yeniden sağlanma süresi ve değişiklik hata oranı (Change Failure Rate, CFR) olmak üzere dört metrikle tanımlamış~\cite{forsgren2018accelerate}. Bu çalışmada dallanmadan doğrudan etkilenen ilk ikisi ile CFR kullanılmıştır. Vasilescu ve arkadaşları sürekli entegrasyonun (CI) ekiplerin daha fazla katkıyı entegre etmesini sağlarken gözlenebilir bir kalite kaybına yol açmadığını göstermiştir~\cite{vasilescu2015ci}; bu bulgu, modelde CI süresi ve otomatik test kapsamının süreç olgunluğunun bileşenleri olarak ele alınmasına dayanak oluşturmaktadır.
+Forsgren, Humble ve Kim, yazılım teslimat performansını değişiklik liderlik süresi (Lead Time), dağıtım sıklığı (Deployment Frequency), hizmetin yeniden sağlanma süresi ve değişiklik hata oranı (Change Failure Rate, CFR) olmak üzere dört metrikle tanımlamış~\cite{forsgren2018accelerate}. Bu çalışmada ilk ikisi ile CFR kullanılmıştır. Vasilescu ve arkadaşları sürekli entegrasyonun (CI) ekiplerin daha fazla katkıyı entegre etmesini sağlarken gözlenebilir bir kalite kaybına yol açmadığını göstermiştir~\cite{vasilescu2015ci}; bu bulgu, modelde CI süresi ve otomatik test kapsamının süreç olgunluğunun bileşenleri olarak ele alınmasına dayanak oluşturmaktadır.
 
 \subsection{Süreç Standartları ve Olgunluk Modelleri}
 
-PMBOK Kılavuzu'nun yedinci baskısı, süreç odaklı önceki baskılardan farklı olarak 12 proje yönetimi ilkesi ve sekiz performans alanı üzerine yapılandırılmıştır~\cite{pmi2021pmbok}. Bu alanlardan geliştirme yaklaşımı, teslimat ve ölçüm alanları dallanma stratejisi seçimini ve DORA metriklerinin izlenmesini kapsamaktadır.
+PMBOK Kılavuzu'nun yedinci baskısı 12 proje yönetimi ilkesi ve sekiz performans alanı üzerine yapılandırılmıştır~\cite{pmi2021pmbok}. Bu alanlardan geliştirme yaklaşımı, teslimat ve ölçüm alanları dallanma stratejisi seçimini ve DORA metriklerinin izlenmesini kapsamaktadır.
 
 ISO/IEC 15504 (SPICE) standardının ikinci bölümü, altı süreç yetenek seviyesinden ve bunlara ait süreç niteliklerinden oluşan ölçüm çerçevesini tanımlamaktadır~\cite{iso15504_2_2003}. Yapılandırma yönetimi süreci, bu çerçeveye dayanan örnek süreç değerlendirme modellerinde SUP.8 koduyla yer almakta ve temel çizgilerin (baseline) ile değişikliklerin kontrolünü kapsamaktadır. ISO/IEC 15504-2:2003 standardı 2015 yılında geri çekilmiş ve yerini ISO/IEC 330xx serisine bırakmıştır; bu nedenle yeni değerlendirmelerde yetenek seviyelerinin ISO/IEC 33020 ölçüm çerçevesi üzerinden raporlanması gerekmektedir. CMMI-DEV v1.3 modelinde ise Yapılandırma Yönetimi (CM) olgunluk seviyesi 2'de yer alan bir destek süreç alanıdır ve temel çizgilerin oluşturulması, değişikliklerin izlenip kontrol edilmesi ve bütünlüğün sağlanması olmak üzere üç özgül hedef tanımlamaktadır~\cite{cmmi2010dev}. Bu çalışmadaki düşük, orta ve yüksek olgunluk düzeyleri bu modellerin seviyelerinin birebir karşılığı değil, CI süresi, test otomasyonu, inceleme gecikmesi ve dağıtım onay aralığının bir bileşkesidir.
 
@@ -75,7 +89,7 @@ ISO/IEC 15504 (SPICE) standardının ikinci bölümü, altı süreç yetenek sev
 
 \subsection{Model Varsayımları}
 
-Modelde zaman birimi sekiz çalışma saatlik iş günüdür. Analiz ufku $T=60$ iş günü (12 hafta, iki haftalık 6 sprint) olarak belirlenmiş, başlangıçtaki geçiş etkisinin giderilmesi için metriklere dahil edilmeyen 15 günlük bir ısınma dönemi eklenmiştir. Her iş biriminin ayrı bir dal (TBD'de kısa ömürlü bir artım) olarak açılıp ana hatta birleştirildiği varsayılmıştır. Geliştiricinin bir iş birimini incelemeye gönderdiği anda bir sonrakine başladığı kabul edilmiştir.
+Modelde zaman birimi sekiz çalışma saatlik iş günüdür. Analiz ufku $T=60$ iş günü (12 hafta, 6 sprint) olup metriklere dahil edilmeyen 15 günlük bir ısınma dönemi eklenmiştir. Her iş biriminin ayrı bir dal (TBD'de kısa ömürlü bir artım) olarak açılıp ana hatta birleştirildiği varsayılmıştır.
 
 \begin{figure*}[!t]
 \centering
@@ -115,7 +129,7 @@ K_i \sim \mathrm{Poisson}(\mu_i), \quad \mu_i = \eta\,\frac{S_iU_i}{F}, \quad P_
 \mu_i \approx \frac{\eta\,k^2\lambda_c^2\,(N-1)\,d_i\,L_i}{F_0+fN}
 \label{eq:approx}
 \end{equation}
-ifadesi elde edilmektedir. Bu ifade, çatışma riskinin dal ömrüyle yaklaşık karesel, ekip büyüklüğüyle ise doygunlaşan bir biçimde arttığını göstermektedir. Çatışmalı dosya sayısının üç ve üzerinde olduğu birleşmeler \textit{merge hell} olarak sınıflandırılmıştır.
+ifadesi elde edilmektedir. Buna göre çatışma riski dal ömrüyle yaklaşık karesel, ekip büyüklüğüyle ise doygunlaşarak artmaktadır. Çatışmalı dosya sayısının üç ve üzerinde olduğu birleşmeler \textit{merge hell} olarak sınıflandırılmıştır.
 
 \subsection{Yeniden İşleme Eforu}
 
@@ -154,11 +168,11 @@ biçiminde modellenmiştir. TBD için $m^{ff}_s = 1+\gamma(1-f_{ff})$ çarpanı,
 P_{fail}(\mathcal{B}) = 1-(1-\omega)\exp\!\Big(-\phi\,p_{esc}\sum_{i\in\mathcal{B}}\Lambda_i\Big)
 \label{eq:cfr}
 \end{equation}
-olarak elde edilmektedir. Bu ifade, CFR'nin parti büyüklüğüyle üstel olarak doygunlaştığını ve büyük partilerle çalışan stratejilerin dağıtım başına daha yüksek risk taşıdığını göstermektedir.
+olarak elde edilmektedir. Buna göre CFR parti büyüklüğüyle üstel olarak doygunlaşmakta, büyük partilerle çalışan stratejiler dağıtım başına daha yüksek risk taşımaktadır.
 
 \subsection{Parametreler, Kalibrasyon ve Duyarlılık}
 
-Süreç olgunluğuna bağlı parametreler Tablo~\ref{tab:params}'de, diğer parametreler ise metin içinde verilmiştir. Tüm olgunluk düzeylerinde $\lambda_c=3$ commit/gün, $k=3$ dosya/commit, $F_0=300$, $f=60$, $\eta=0{,}04$, $r_0=0{,}75$ saat, $\alpha=0{,}12$, $\rho=0{,}008$, $\beta=0{,}06$, $\varepsilon_c=0{,}10$, $\phi=0{,}5$ ve $\gamma=1{,}5$ olarak alınmıştır. Bu değerler literatürdeki tipik aralıklarla tutarlı olacak biçimde seçilmiş, ancak belirli bir kuruluşun deposundan elde edilen verilerle kalibre edilmemiştir. Modelin dış geçerliliğine ilişkin tek nicel karşılaştırma, GitHub Flow için elde edilen \%10,7--18,9 aralığındaki çatışma olasılığının Ghiotto ve arkadaşlarının aktardığı yüzde 10--20 aralığıyla örtüşmesidir~\cite{ghiotto2020merge}. Mutlak değerler büyük ölçüde $\eta$ ve $\rho$ parametrelerine bağlı olduğundan bulgular göreli sıralama ve eğilimler açısından yorumlanmalıdır. Parametrelerin tek tek değiştirildiği sistematik bir duyarlılık analizi bu çalışmanın kapsamı dışında bırakılmıştır.
+Süreç olgunluğuna bağlı parametreler Tablo~\ref{tab:params}'de, diğer parametreler ise metin içinde verilmiştir. Tüm olgunluk düzeylerinde $\lambda_c=3$ commit/gün, $k=3$ dosya/commit, $F_0=300$, $f=60$, $\eta=0{,}04$, $r_0=0{,}75$ saat, $\alpha=0{,}12$, $\rho=0{,}008$, $\beta=0{,}06$, $\varepsilon_c=0{,}10$, $\phi=0{,}5$ ve $\gamma=1{,}5$ olarak alınmıştır. Bu değerler literatürdeki tipik aralıklarla tutarlı seçilmiş, ancak gerçek bir depo verisiyle kalibre edilmemiştir. Modelin dış geçerliliğine ilişkin tek nicel karşılaştırma, GitHub Flow için elde edilen \%10,7--18,9 aralığındaki çatışma olasılığının Ghiotto ve arkadaşlarının aktardığı yüzde 10--20 aralığıyla örtüşmesidir~\cite{ghiotto2020merge}. Mutlak değerler büyük ölçüde $\eta$ ve $\rho$ parametrelerine bağlı olduğundan bulgular göreli sıralama ve eğilimler açısından yorumlanmalıdır. Parametrelerin tek tek değiştirildiği sistematik bir duyarlılık analizi bu çalışmanın kapsamı dışında bırakılmıştır.
 
 \begin{table}[!t]
 \centering
@@ -194,7 +208,7 @@ Model Python (NumPy, pandas) ile Monte Carlo simülasyonu olarak gerçeklenmişt
 % ======================================================================
 \section{SAYISAL SİMÜLASYON VE BULGULAR}
 
-Orta olgunluk düzeyinde $N=10$ ve $N=50$ için elde edilen özet metrikler Tablo~\ref{tab:summary}'de verilmiştir. Bu bölümde aksi belirtilmedikçe sonuçlar orta olgunluk düzeyine aittir.
+Orta olgunlukta $N=10$ ve $N=50$ için özet metrikler Tablo~\ref{tab:summary}'de verilmiştir; aksi belirtilmedikçe sonuçlar orta olgunluğa aittir.
 
 \begin{table}[!t]
 \centering
@@ -243,16 +257,16 @@ Yeniden işleme eforu Şekil~\ref{fig:conflict}(b)'de gösterilmiştir. GitFlow'
 
 \subsection{Ekip Ölçeği ve Süreç Olgunluğuna Göre Karşılaştırma}
 
-Stratejilerin 36 konfigürasyondaki genel durumu, dört metriğin eşit ağırlıklı min--maks normalizasyonuyla elde edilen bileşik skor üzerinden Şekil~\ref{fig:score}'te özetlenmiştir. TBD tüm ekip büyüklüğü ve olgunluk kombinasyonlarında en yüksek skoru almış, yüksek olgunlukta 94--97, düşük olgunlukta ise 51--69 aralığında kalmıştır. GitHub Flow ikinci sırada yer almış, ekip büyüdükçe skoru düşen GitFlow ise yüksek olgunlukta dahi 22--41 aralığında kalmıştır.
+Stratejilerin 36 konfigürasyondaki genel durumu bileşik skor üzerinden Şekil~\ref{fig:score}'te özetlenmiştir. TBD tüm ekip büyüklüğü ve olgunluk kombinasyonlarında en yüksek skoru almış, yüksek olgunlukta 94--97, düşük olgunlukta ise 51--69 aralığında kalmıştır. GitHub Flow ikinci sırada yer almış, ekip büyüdükçe skoru düşen GitFlow ise yüksek olgunlukta dahi 22--41 aralığında kalmıştır.
 
-Bileşik skor TBD'nin üstünlüğünü her hücrede gösterse de düşük olgunluk satırında önemli bir nüans gizlenmektedir. Düşük olgunlukta TBD'nin CFR değeri $N=4$ için \%11,7, $N=10$ için \%21,8, $N=25$ için \%43,1 ve $N=50$ için \%65,3 olarak bulunmuş ve tüm ölçeklerde GitHub Flow'un sırasıyla \%8,8, \%15,3, \%30,4 ve \%48,8 olan değerlerinin üzerinde kalmıştır. Bu koşullarda günlük onaylı dağıtım penceresi TBD'nin küçük artımlarını büyük partilere dönüştürmekte, düşük bayrak kullanımı ve \%55'lik test tespit oranı ise hataların fark edilmeden üretime ulaşmasına yol açmaktadır. Bu nedenle hizmet kararlılığının öncelikli olduğu düşük olgunluklu bir ekip için GitHub Flow daha güvenli bir seçenektir.
+Ancak düşük olgunluk satırında önemli bir nüans gizlenmektedir. Düşük olgunlukta TBD'nin CFR değeri $N=4$ için \%11,7, $N=10$ için \%21,8, $N=25$ için \%43,1 ve $N=50$ için \%65,3 olarak bulunmuş ve tüm ölçeklerde GitHub Flow'un sırasıyla \%8,8, \%15,3, \%30,4 ve \%48,8 olan değerlerinin üzerinde kalmıştır. Bu koşullarda günlük onaylı dağıtım penceresi TBD'nin küçük artımlarını büyük partilere dönüştürmekte, düşük bayrak kullanımı ve \%55'lik test tespit oranı ise hataların fark edilmeden üretime ulaşmasına yol açmaktadır. Bu nedenle hizmet kararlılığının öncelikli olduğu düşük olgunluklu bir ekip için GitHub Flow daha güvenli bir seçenektir.
 
 % ======================================================================
 \section{YÖNETİMSEL ÇIKARIMLAR VE SONUÇ}
 
 \subsection{Proje Yöneticileri İçin Karar Kuralları}
 
-Bulgular, dallanma stratejisi seçiminin ekip ölçeği ile süreç olgunluğunun birlikte değerlendirilmesi gereken bir mühendislik kararı olduğunu göstermektedir. İlk karar kuralı olarak, iki iş gününü aşan dalların entegrasyon riski göstergesi olarak raporlanması önerilmektedir; Şekil~\ref{fig:cfr}(a)'ya göre bu eşiğin ötesinde arıza taşıyan dal oranındaki artış hızlanmaktadır. İkinci kural, TBD'ye geçişin süreç olgunluğuna bağlanmasıdır. TBD'nin CFR değeri düşük ve orta olgunlukta GitHub Flow'un üzerinde kalmış, iki strateji arasındaki eşitlik ancak test tespit oranının \%90'a, CI süresinin ise 15 dakikaya yaklaştığı yüksek olgunluk düzeyinde sağlanmıştır. Bu nedenle olgunluk koşulları oluşmadan yapılan bir TBD geçişi, liderlik süresini kısaltsa da değişiklik hata oranını artırabilmektedir. Bu nedenle düşük olgunluklu ekiplerde önce GitHub Flow ile kısa ömürlü dallara geçilmesi, CI ve test otomasyonu yatırımı tamamlandıktan sonra TBD'ye ilerlenmesi daha az riskli bir yol olarak değerlendirilmektedir. Üçüncü kural, GitFlow'un yalnızca düzenleyici gereklilikler ya da sözleşmesel sürüm takvimleri nedeniyle toplu sürümün zorunlu olduğu durumlarla sınırlandırılmasıdır. Bu durumda sürüm partisinin sprint içinde ara sürümlere bölünmesi, (\ref{eq:cfr}) ifadesine göre CFR'yi doğrudan düşürecektir.
+İlk karar kuralı olarak, iki iş gününü aşan dalların entegrasyon riski göstergesi olarak raporlanması önerilmektedir; Şekil~\ref{fig:cfr}(a)'ya göre bu eşiğin ötesinde arıza taşıyan dal oranındaki artış hızlanmaktadır. İkinci kural, TBD'ye geçişin süreç olgunluğuna bağlanmasıdır. TBD'nin CFR değeri düşük ve orta olgunlukta GitHub Flow'un üzerinde kalmış, iki strateji arasındaki eşitlik ancak test tespit oranının \%90'a, CI süresinin ise 15 dakikaya yaklaştığı yüksek olgunluk düzeyinde sağlanmıştır. Bu nedenle olgunluk koşulları oluşmadan yapılan bir TBD geçişi, liderlik süresini kısaltsa da değişiklik hata oranını artırabilmektedir. Bu nedenle düşük olgunluklu ekiplerde önce GitHub Flow ile kısa ömürlü dallara geçilmesi, CI ve test otomasyonu yatırımı tamamlandıktan sonra TBD'ye ilerlenmesi daha az riskli bir yol olarak değerlendirilmektedir. Üçüncü kural, GitFlow'un yalnızca düzenleyici gereklilikler ya da sözleşmesel sürüm takvimleri nedeniyle toplu sürümün zorunlu olduğu durumlarla sınırlandırılmasıdır. Bu durumda sürüm partisinin sprint içinde ara sürümlere bölünmesi, (\ref{eq:cfr}) ifadesine göre CFR'yi doğrudan düşürecektir.
 
 \subsection{Standartlarla Uyum Önerileri}
 

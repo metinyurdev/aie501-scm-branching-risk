@@ -61,7 +61,7 @@ def save(fig, name):
 
 
 # ----------------------------------------------------------- Sekil 1
-fig, ax = plt.subplots(1, 2, figsize=(W2, 2.3))
+fig, ax = plt.subplots(1, 2, figsize=(W2, 2.15))
 for s in STRATS:
     d, a = sub(S, s), sub(A, s)
     for k, (col, scale) in enumerate([("p_conflict", 100), ("rework_pct", 1)]):
@@ -94,7 +94,7 @@ fig.tight_layout(w_pad=2.0)
 save(fig, "sekil1_cakisma_rework")
 
 # ----------------------------------------------------------- Sekil 2
-fig, ax = plt.subplots(1, 2, figsize=(W2, 2.3))
+fig, ax = plt.subplots(1, 2, figsize=(W2, 2.15))
 x = np.arange(len(NS))
 bw = 0.26
 for i, s in enumerate(STRATS):
@@ -126,8 +126,7 @@ fig.tight_layout(w_pad=2.0)
 save(fig, "sekil2_leadtime_teslimat")
 
 # ----------------------------------------------------------- Sekil 3
-fig, ax = plt.subplots(1, 2, figsize=(W2, 2.35))
-# (a) dal duzeyi: dal omru sinifina gore uretim arizasi tasima olasiligi
+fig, ax = plt.subplots(1, 2, figsize=(W2, 2.2))
 mcol = {"Düşük": "#B85C4A", "Orta": "#C9A03A", "Yüksek": "#4F8A6B"}
 mmrk = {"Düşük": "v", "Orta": "D", "Yüksek": "o"}
 for mat in MATS:
@@ -189,7 +188,7 @@ X.to_csv(DATA / "composite_score.csv", index=False, float_format="%.4g")
 best = X.loc[X.groupby(["N", "maturity"]).score.idxmax()].set_index(["N", "maturity"]).strategy
 
 cmap = LinearSegmentedColormap.from_list("ortaton", ["#F3EFE6", "#B7C9DB", "#6E92B8", "#33557F"])
-fig, ax = plt.subplots(1, 3, figsize=(W2, 2.15), sharey=True)
+fig, ax = plt.subplots(1, 3, figsize=(W2, 2.0), sharey=True)
 for k, s in enumerate(STRATS):
     M = np.array([[X[(X.strategy == s) & (X.N == n) & (X.maturity == mat)].score.iloc[0] for n in NS]
                   for mat in MATS])

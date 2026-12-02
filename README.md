@@ -1,4 +1,5 @@
 # Yazılım Konfigürasyon Yönetiminde (SCM) Dallanma Stratejileri ve Entegrasyon Riskleri
+(Branching Strategies and Integration Risks in Software Configuration Management)
 
 AIE 501 – Ankara Bilim Üniversitesi, Bilgisayar Mühendisliği Yüksek Lisans. IEEE konferans bildirisi için simülasyon, veri ve şekiller.
 
