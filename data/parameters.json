@@ -1,0 +1,79 @@
+{
+  "reps": 200,
+  "seed": 20261202,
+  "strategies": [
+    "GitFlow",
+    "GitHub Flow",
+    "TBD"
+  ],
+  "team_sizes": [
+    4,
+    10,
+    25,
+    50
+  ],
+  "maturity": {
+    "Düşük": {
+      "det": 0.55,
+      "ci_h": 2.0,
+      "review_h": 16.0,
+      "ff": 0.3,
+      "deploy_gap_d": 1.0,
+      "stab_d": 3.0,
+      "stab_det": 0.45,
+      "omega": 0.05
+    },
+    "Orta": {
+      "det": 0.75,
+      "ci_h": 0.75,
+      "review_h": 6.0,
+      "ff": 0.6,
+      "deploy_gap_d": 0.25,
+      "stab_d": 2.0,
+      "stab_det": 0.55,
+      "omega": 0.03
+    },
+    "Yüksek": {
+      "det": 0.9,
+      "ci_h": 0.25,
+      "review_h": 2.0,
+      "ff": 0.9,
+      "deploy_gap_d": 0.0,
+      "stab_d": 1.0,
+      "stab_det": 0.65,
+      "omega": 0.01
+    }
+  },
+  "T": 60.0,
+  "sprint_len": 10.0,
+  "warmup": 15.0,
+  "hours_per_day": 8.0,
+  "lambda_c": 3.0,
+  "k_files": 3.0,
+  "F0": 300.0,
+  "f_per_dev": 60.0,
+  "eta": 0.04,
+  "r0_hours": 0.75,
+  "alpha_drift": 0.12,
+  "rho_defect": 0.008,
+  "beta_stale": 0.06,
+  "eps_conflict": 0.1,
+  "phi_failure": 0.5,
+  "gamma_noflag": 1.5,
+  "item_mean": {
+    "GitFlow": 5.0,
+    "GitHub Flow": 1.5,
+    "TBD": 0.5
+  },
+  "item_cv": {
+    "GitFlow": 0.7,
+    "GitHub Flow": 0.6,
+    "TBD": 0.5
+  },
+  "review_factor": {
+    "GitFlow": 1.0,
+    "GitHub Flow": 1.0,
+    "TBD": 0.3
+  },
+  "gf_release_fix_per_dev": 0.3
+}
